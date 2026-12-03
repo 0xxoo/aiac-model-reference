@@ -1,0 +1,36 @@
+name: Generate model reference
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_id:
+        description: Public Hugging Face model repository
+        required: true
+        default: Qwen/Qwen2.5-0.5B-Instruct
+        type: string
+      revision:
+        description: Full Hugging Face commit SHA
+        required: true
+        default: 7ae557604adf67be50417f59c2c2f167def9a775
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Download and measure pinned weights
+        env:
+          MODEL_REPO: ${{ inputs.repo_id }}
+          MODEL_REVISION: ${{ inputs.revision }}
+        run: python3 generate_reference.py --repo-id "$MODEL_REPO" --revision "$MODEL_REVISION" --output model-reference.json
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: model-reference
+          path: model-reference.json
+          if-no-files-found: error
